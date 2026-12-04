@@ -1,0 +1,6 @@
+usage_usec 6000000
+user_usec 4500000
+system_usec 1500000
+nr_periods 15
+nr_throttled 1
+throttled_usec 1000
