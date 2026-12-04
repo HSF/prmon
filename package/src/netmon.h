@@ -80,7 +80,7 @@ class netmon final : public Imonitor, public MessageBase {
   prmon::monitored_value_map const get_text_stats();
   prmon::monitored_value_map const get_json_total_stats();
   prmon::monitored_average_map const get_json_average_stats(
-      unsigned long long elapsed_clock_ticks);
+      unsigned long long elapsed_seconds);
   prmon::parameter_list const get_parameter_list();
 
   // This is the hardware information getter that runs once
