@@ -205,7 +205,9 @@ give container-aware resource accounting:
 
 The statistics are for the whole cgroup of the monitored process, which can
 include other processes (e.g., `prmon` itself). The cumulative CPU and I/O
-counters are reported relative to their values when `prmon` started.
+counters only include usage while `prmon` is running. The monitored process
+is expected to stay in the same cgroup; if it moves, a warning is logged and
+the counters continue, adding only usage in the new cgroup.
 
 Cgroup monitoring is enabled automatically when cgroups are detected and can
 be disabled with `--disable cgroupmon`. This feature is particularly useful

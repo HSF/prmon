@@ -17,7 +17,11 @@
 
 // Constructor - detect cgroup version and setup monitoring
 cgroupmon::cgroupmon()
-    : valid{false}, baseline_taken{false}, cgroup_path{}, cgroup_mount_point{} {
+    : valid{false},
+      monitored_cgroup{},
+      last_raw{},
+      cgroup_path{},
+      cgroup_mount_point{} {
   log_init(MONITOR_NAME);
 #undef MONITOR_NAME
 
@@ -94,6 +98,19 @@ void cgroupmon::update_stats(const std::vector<pid_t>& pids,
     return;
   }
 
+  // The monitored process is expected to stay in the same cgroup. If it
+  // moves, the new cgroup's counters are unrelated to the old ones, so
+  // re-baseline the cumulative counters: totals then continue from what
+  // was accumulated so far, adding only usage in the new cgroup
+  if (!monitored_cgroup.empty() && cgroup_path != monitored_cgroup) {
+    warning("Monitored process moved from cgroup " + monitored_cgroup + " to " +
+            cgroup_path +
+            " - cumulative cgroup counters will only include usage in the "
+            "new cgroup from now on");
+    last_raw.clear();
+  }
+  monitored_cgroup = cgroup_path;
+
   // Construct full path to cgroup directory
   std::string full_cgroup_path = read_path + cgroup_mount_point + cgroup_path;
 
@@ -127,18 +144,29 @@ void cgroupmon::read_cgroup_v2_stats(const std::string& cgroup_path) {
   stats["cgroup_nthreads"] = read_single_value(cgroup_path + "/cgroup.threads");
 
   // Update monitored values. Cumulative counters include all usage since
-  // the cgroup was created, so the first reading is taken as their offset
-  // and they then report usage since prmon started. (A counter that cannot
-  // be read at the first update gets no offset.)
+  // the cgroup was created, so each one accumulates only the increase since
+  // its previous reading. The first reading of a counter (at the start, after
+  // it first becomes readable, or after a cgroup move) is just its baseline.
   for (auto& value : cgroup_stats) {
     const auto reading = stats.find(value.first);
     if (reading == stats.end()) continue;
-    if (!baseline_taken && cumulative_params.count(value.first)) {
-      value.second.set_offset(reading->second);
+    if (cumulative_params.count(value.first)) {
+      const auto last = last_raw.find(value.first);
+      if (last != last_raw.end()) {
+        if (reading->second >= last->second) {
+          value.second.set_value(value.second.get_value() +
+                                 (reading->second - last->second));
+        } else {
+          warning("cgroup counter " + value.first + " decreased from " +
+                  std::to_string(last->second) + " to " +
+                  std::to_string(reading->second) + " - re-baselining it");
+        }
+      }
+      last_raw[value.first] = reading->second;
+    } else {
+      value.second.set_value(reading->second);
     }
-    value.second.set_value(reading->second);
   }
-  baseline_taken = true;
 }
 
 // Parse cgroup v2 cpu.stat file

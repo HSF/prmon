@@ -39,8 +39,8 @@ class cgroupmon final : public Imonitor, public MessageBase {
                                         {"cgroup_nprocs", "1", "1"},
                                         {"cgroup_nthreads", "1", "1"}};
 
-  // Cumulative counters: these are monotonic and are reported relative
-  // to their value at the first reading (i.e., since prmon started)
+  // Cumulative counters: these are monotonic and report the usage
+  // accumulated while prmon is running (see read_cgroup_v2_stats())
   const std::set<std::string> cumulative_params = {
       "cgroup_cpu_user",      "cgroup_cpu_system",  "cgroup_cpu_total",
       "cgroup_cpu_throttled", "cgroup_cpu_periods", "cgroup_io_read",
@@ -51,7 +51,11 @@ class cgroupmon final : public Imonitor, public MessageBase {
 
   // Cgroup detection state
   bool valid;
-  bool baseline_taken;
+  // The cgroup currently being monitored (which is expected to be stable
+  // for the whole run) and the last raw reading of each cumulative counter;
+  // a counter is only accumulated once it has a previous reading here
+  std::string monitored_cgroup;
+  std::map<std::string, prmon::mon_value> last_raw;
   std::string cgroup_path;
   std::string cgroup_mount_point;
 

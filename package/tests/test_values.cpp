@@ -170,10 +170,13 @@ TEST(NvidiamonTest, NvidiamonValueTestFixed) {
   }
 }
 
-// Precooked cgroup v2 data for a process in the "/job" cgroup:
-// iteration 1 has memory.max "max" and only kernel_stack (pre-5.18 kernel);
-// iteration 2 has increased counters, a numeric memory.max, both kernel and
-// kernel_stack, and two block devices in io.stat
+// Precooked cgroup v2 data:
+// 1: "/job" cgroup, memory.max "max", only kernel_stack (pre-5.18 kernel)
+// 2: "/job" with increased counters, a numeric memory.max, both kernel and
+//    kernel_stack, and two block devices in io.stat
+// 3: the process has moved to "/other" (with lower counters) and io.stat
+//    cannot be read
+// 4: "/other" with increased CPU counters and io.stat readable again
 TEST(CgroupmonTest, CgroupmonValueTestFixed) {
   std::string cur_path = base_path + "cgroup_v2";
   std::vector<pid_t> fake_pids = mother_pid;
@@ -181,8 +184,10 @@ TEST(CgroupmonTest, CgroupmonValueTestFixed) {
   std::unique_ptr<Imonitor> monitor(
       registry::Registry<Imonitor>::create("cgroupmon"));
 
-  // Cumulative counters are relative to the first reading
-  const std::map<std::string, unsigned long long> expected[2] = {
+  // Cumulative counters accumulate only increases while prmon runs: the
+  // first reading is a baseline, a cgroup move re-baselines (3), and a
+  // counter that first becomes readable is baselined then (io.stat in 4)
+  const std::map<std::string, unsigned long long> expected[4] = {
       {{"cgroup_cpu_user", 0},
        {"cgroup_cpu_system", 0},
        {"cgroup_cpu_total", 0},
@@ -210,16 +215,54 @@ TEST(CgroupmonTest, CgroupmonValueTestFixed) {
        {"cgroup_mem_file", 100000},
        {"cgroup_mem_kernel", 20000},  // "kernel" only, not plus kernel_stack
        {"cgroup_nprocs", 2},
-       {"cgroup_nthreads", 4}}};
+       {"cgroup_nthreads", 4}},
+      {{"cgroup_cpu_user", 7000000},
+       {"cgroup_cpu_system", 3000000},
+       {"cgroup_cpu_total", 10000000},
+       {"cgroup_cpu_throttled", 30000},
+       {"cgroup_cpu_periods", 50},
+       {"cgroup_io_read", 11534336},
+       {"cgroup_io_write", 5242880},
+       {"cgroup_mem_current", 100000},
+       {"cgroup_mem_max", 0},
+       {"cgroup_mem_anon", 50000},
+       {"cgroup_mem_file", 25000},
+       {"cgroup_mem_kernel", 10000},
+       {"cgroup_nprocs", 1},
+       {"cgroup_nthreads", 2}},
+      {{"cgroup_cpu_user", 8500000},
+       {"cgroup_cpu_system", 3500000},
+       {"cgroup_cpu_total", 12000000},
+       {"cgroup_cpu_throttled", 31000},
+       {"cgroup_cpu_periods", 55},
+       {"cgroup_io_read", 11534336},
+       {"cgroup_io_write", 5242880},
+       {"cgroup_mem_current", 120000},
+       {"cgroup_mem_max", 0},
+       {"cgroup_mem_anon", 50000},
+       {"cgroup_mem_file", 25000},
+       {"cgroup_mem_kernel", 10000},
+       {"cgroup_nprocs", 1},
+       {"cgroup_nthreads", 2}}};
 
-  for (int iteration = 1; iteration <= 2; ++iteration) {
+  for (int iteration = 1; iteration <= 4; ++iteration) {
     std::stringstream iteration_path{};
     iteration_path << cur_path << "/" << iteration;
     monitor->update_stats(fake_pids, iteration_path.str());
     ASSERT_EQ(monitor->get_text_stats(), expected[iteration - 1])
         << "iteration " << iteration;
   }
-  ASSERT_EQ(monitor->get_json_total_stats(), expected[1]);
+
+  // Maxima: final values for cumulative counters, the peak (iteration 2)
+  // for all the others
+  std::map<std::string, unsigned long long> expected_max = expected[1];
+  for (const auto& stat : expected[3]) {
+    if (stat.first.compare(0, 11, "cgroup_cpu_") == 0 ||
+        stat.first.compare(0, 10, "cgroup_io_") == 0) {
+      expected_max[stat.first] = stat.second;
+    }
+  }
+  ASSERT_EQ(monitor->get_json_total_stats(), expected_max);
 
   // Averages: only parameters with an average unit; B/s values are rates
   // over the elapsed time (10s here)
@@ -227,9 +270,9 @@ TEST(CgroupmonTest, CgroupmonValueTestFixed) {
       monitor->get_json_average_stats(10 * sysconf(_SC_CLK_TCK));
   const std::map<std::string, double> expected_avg = {
       {"cgroup_io_read", 1153433.6},  {"cgroup_io_write", 524288.0},
-      {"cgroup_mem_current", 225000}, {"cgroup_mem_anon", 150000},
-      {"cgroup_mem_file", 75000},     {"cgroup_mem_kernel", 10500},
-      {"cgroup_nprocs", 1.5},         {"cgroup_nthreads", 3.5}};
+      {"cgroup_mem_current", 167500}, {"cgroup_mem_anon", 100000},
+      {"cgroup_mem_file", 50000},     {"cgroup_mem_kernel", 10250},
+      {"cgroup_nprocs", 1.25},        {"cgroup_nthreads", 2.75}};
   ASSERT_EQ(averages.size(), expected_avg.size());
   for (const auto& avg : expected_avg) {
     ASSERT_EQ(averages.count(avg.first), 1u) << avg.first;

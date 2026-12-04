@@ -1,0 +1,4 @@
+anon 51200000
+file 25600000
+kernel 10240000
+kernel_stack 1024000
