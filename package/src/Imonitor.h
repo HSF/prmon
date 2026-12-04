@@ -28,8 +28,10 @@ class Imonitor {
 
   virtual prmon::monitored_value_map const get_text_stats() = 0;
   virtual prmon::monitored_value_map const get_json_total_stats() = 0;
+  // elapsed_seconds is the wallclock time of the monitored job, in seconds
+  // (see wallmon::get_wallclock_t())
   virtual prmon::monitored_average_map const get_json_average_stats(
-      prmon::mon_value elapsed_clock_ticks) = 0;
+      prmon::mon_value elapsed_seconds) = 0;
   virtual prmon::parameter_list const get_parameter_list() = 0;
 
   virtual void const get_hardware_info(nlohmann::json& hw_json) = 0;

@@ -53,6 +53,12 @@ TEST(IomonTest, IomonMonitonicityTestFixed) {
       }
     }
   }
+
+  // Averages are rates: counter divided by the elapsed wallclock seconds
+  const prmon::mon_value elapsed_seconds = 10;
+  for (auto stat : monitor->get_json_average_stats(elapsed_seconds)) {
+    ASSERT_DOUBLE_EQ(stat.second, 1000.0 / elapsed_seconds);
+  }
 }
 
 TEST(CpumonTest, CpumonMonitonicityTestFixed) {
@@ -134,6 +140,12 @@ TEST(NetmonTest, NetmonMonitonicityTestFixed) {
         ASSERT_EQ(stat.second, 1000000);
       }
     }
+  }
+
+  // Averages are rates: counter divided by the elapsed wallclock seconds
+  const prmon::mon_value elapsed_seconds = 10;
+  for (auto stat : monitor->get_json_average_stats(elapsed_seconds)) {
+    ASSERT_DOUBLE_EQ(stat.second, 1000000.0 / elapsed_seconds);
   }
 }
 

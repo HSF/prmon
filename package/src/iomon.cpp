@@ -82,14 +82,13 @@ prmon::monitored_value_map const iomon::get_json_total_stats() {
   return get_text_stats();
 }
 
-// For JSON averages, divide by elapsed time
+// For JSON averages, divide by the elapsed wallclock time (in seconds)
 prmon::monitored_average_map const iomon::get_json_average_stats(
-    unsigned long long elapsed_clock_ticks) {
+    unsigned long long elapsed_seconds) {
   prmon::monitored_average_map io_average_stats{};
   for (const auto& io_param : io_stats) {
     io_average_stats[io_param.first] =
-        prmon::avg_value(io_param.second.get_value() * sysconf(_SC_CLK_TCK)) /
-        elapsed_clock_ticks;
+        prmon::avg_value(io_param.second.get_value()) / elapsed_seconds;
   }
   return io_average_stats;
 }
