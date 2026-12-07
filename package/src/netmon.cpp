@@ -145,14 +145,13 @@ prmon::monitored_value_map const netmon::get_json_total_stats() {
   return get_text_stats();
 }
 
-// For JSON averages, divide by elapsed time
+// For JSON averages, divide by the elapsed wallclock time (in seconds)
 prmon::monitored_average_map const netmon::get_json_average_stats(
-    unsigned long long elapsed_clock_ticks) {
+    unsigned long long elapsed_seconds) {
   prmon::monitored_average_map json_average_stats{};
   for (const auto& value : net_stats) {
     json_average_stats[value.first] =
-        prmon::avg_value(value.second.get_value() * sysconf(_SC_CLK_TCK)) /
-        elapsed_clock_ticks;
+        prmon::avg_value(value.second.get_value()) / elapsed_seconds;
   }
   return json_average_stats;
 }
