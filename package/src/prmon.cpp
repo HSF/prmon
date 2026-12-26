@@ -140,7 +140,7 @@ int ProcessMonitor(const pid_t mpid, const std::string filename,
   bool first = true;
   // Scope of 'monitors' ensures safety of bare pointer here
   auto wallclock_monitor_p = static_cast<wallmon*>(monitors["wallmon"].get());
-  while (kill(mpid, 0) == 0 && prmon::sigusr1 == false) {
+  while (prmon::process_exists(mpid) && prmon::sigusr1 == false) {
     if (first || time(0) - lastIteration > interval) {
       // Reset lastIteration
       lastIteration = time(0);
