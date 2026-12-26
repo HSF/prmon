@@ -1,3 +1,4 @@
+#include <cerrno>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -27,6 +28,22 @@ std::shared_ptr<spdlog::sinks::basic_file_sink_st> f_sink{
     std::make_shared<spdlog::sinks::basic_file_sink_st>("prmon.log", true)};
 
 bool prmon::sigusr1 = false;
+
+TEST(ProcessExistsTest, KillSuccessMeansProcessExists) {
+  EXPECT_TRUE(prmon::process_exists_from_kill_result(0, 0));
+}
+
+TEST(ProcessExistsTest, PermissionDeniedMeansProcessExists) {
+  EXPECT_TRUE(prmon::process_exists_from_kill_result(-1, EPERM));
+}
+
+TEST(ProcessExistsTest, NoSuchProcessMeansProcessDoesNotExist) {
+  EXPECT_FALSE(prmon::process_exists_from_kill_result(-1, ESRCH));
+}
+
+TEST(ProcessExistsTest, OtherErrorsDoNotMeanProcessExists) {
+  EXPECT_FALSE(prmon::process_exists_from_kill_result(-1, EINVAL));
+}
 
 TEST(IomonTest, IomonMonitonicityTestFixed) {
   std::string cur_path = base_path + "drop";

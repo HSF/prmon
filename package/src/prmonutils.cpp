@@ -4,6 +4,7 @@
 #include "prmonutils.h"
 
 #include <stdlib.h>
+#include <cerrno>
 #include <sys/stat.h>
 
 #include <cstddef>
@@ -18,6 +19,16 @@
 #include "spdlog/spdlog.h"
 
 namespace prmon {
+
+bool process_exists_from_kill_result(const int result, const int error) {
+  return result == 0 || (result == -1 && error == EPERM);
+}
+
+bool process_exists(const pid_t pid) {
+  const int result = kill(pid, 0);
+  const int error = errno;
+  return process_exists_from_kill_result(result, error);
+}
 
 bool kernel_proc_pid_test(const pid_t pid) {
   // Return true if the kernel has child PIDs

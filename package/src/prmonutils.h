@@ -18,6 +18,8 @@ namespace prmon {
 
 // PID related utilities
 bool kernel_proc_pid_test(const pid_t pid);
+bool process_exists_from_kill_result(const int result, const int error);
+bool process_exists(const pid_t pid);
 std::vector<pid_t> pstree_pids(const pid_t mother_pid);
 std::vector<pid_t> offspring_pids(const pid_t mother_pid);
 
