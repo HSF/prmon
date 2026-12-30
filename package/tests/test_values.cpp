@@ -61,6 +61,10 @@ TEST(IomonTest, IomonMonitonicityTestFixed) {
   }
 }
 
+TEST(ProcessUtilsTest, ReapChildrenWithoutExitedChildren) {
+  ASSERT_EQ(prmon::reap_children(), 0);
+}
+
 TEST(CpumonTest, CpumonMonitonicityTestFixed) {
   std::string cur_path = base_path + "drop";
   std::vector<pid_t> fake_pids = mother_pid;
