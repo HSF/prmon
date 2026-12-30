@@ -1,4 +1,4 @@
-// Copyright (C) 2018-2025 CERN
+// Copyright (C) 2018-2026 CERN
 // License Apache2 - see LICENCE file
 
 #include "prmonutils.h"
@@ -100,12 +100,12 @@ std::vector<pid_t> offspring_pids(const pid_t mother_pid) {
 void SignalCallbackHandler(int /*signal*/) { sigusr1 = true; }
 
 int reap_children() {
-  int status;
+  int status = 0;
   int return_code = 0;
   pid_t pid{1};
   while (pid > 0) {
     pid = waitpid((pid_t)-1, &status, WNOHANG);
-    if (status && pid > 0) {
+    if (pid > 0 && status) {
       if (WIFEXITED(status)) {
         return_code = WEXITSTATUS(status);
         std::stringstream strm;
